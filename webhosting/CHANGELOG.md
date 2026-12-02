@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.1-beta
+
+- Lesende Startdiagnose für Besitzer und Berechtigungen nach Wiederherstellung; HAOS-Ursache noch nicht bestätigt.
+- Die Diagnose verändert keine Website-Dateien. Die Node-Runtime setzt den Besitzer von `/data/app` selbst, nicht aber rekursiv für enthaltene Daten; deren Wiederherstellung muss ebenfalls geprüft werden.
+
 ## 0.2.0-beta
 
 - Optionaler Reverse-Proxy zu separaten Add-ons mit WebSocket-Unterstützung.
