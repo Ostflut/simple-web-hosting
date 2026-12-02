@@ -1,5 +1,5 @@
 name: Simple Web Hosting
-version: '0.1.0-beta'
+version: '0.2.0-beta'
 slug: simple_web_hosting
 description: Static GitHub websites with automatic polling
 arch:
@@ -16,6 +16,7 @@ options:
   reserve_gb: 50
   download_timeout: 3600
   sites: []
+  proxy_sites: []
 schema:
   interval: int(30,3600)
   total_limit_gb: int(0,1000000)
@@ -28,3 +29,8 @@ schema:
       folder: str
       token: password?
       limit_gb: int(0,1000000)?
+  proxy_sites:
+    - domain: str
+      addon_hostname: str
+      port: int(1,65535)
+      external_https: bool?
