@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0-beta
+
+- Optionaler Reverse-Proxy zu separaten Add-ons mit WebSocket-Unterstützung.
+- Separate experimentelle Node-Runtime für eigene Anwendungen; HAOS-Test steht aus.
+
 ## 0.1.0-beta
 
 - Erste Beta für AMD64: statisches Hosting mehrerer GitHub-Websites mit sequenziellem Polling.

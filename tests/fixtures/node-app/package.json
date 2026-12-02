@@ -1,0 +1,1 @@
+{"name":"hosting-test-app","version":"1.0.0","private":true,"scripts":{"start":"node server.js","build":"node -e \"console.log('build ok')\""}}

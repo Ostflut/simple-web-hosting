@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -20,6 +21,7 @@ DOMAIN = re.compile(r'(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a
 REPO = re.compile(r'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?')
 RELEASE = re.compile(r'[0-9a-f]{40,64}-[0-9a-f]{16}')
 ALLOWED = {'.html','.htm','.css','.js','.mjs','.json','.png','.jpg','.jpeg','.gif','.webp','.avif','.svg','.ico','.woff','.woff2','.ttf','.txt','.xml','.pdf','.mp4','.webm','.wasm'}
+ADDON_HOST = re.compile(r'(?:[a-f0-9]{8}|local)-[a-z0-9]+(?:-[a-z0-9]+)*')
 
 
 def validate(s):
@@ -266,15 +268,51 @@ def cleanup_interrupted():
                 shutil.rmtree(p)
 
 
+def proxy_config(site):
+    domain = site['domain'].lower()
+    host = site['addon_hostname']
+    port = site['port']
+    if not DOMAIN.fullmatch(domain) or len(host) > 63 or not ADDON_HOST.fullmatch(host) or not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+        raise ValueError('Ungültige Proxy-Domain, Add-on-Adresse oder Port')
+    proto = 'https' if site.get('external_https', True) else 'http'
+    return domain, (
+        f'server {{ listen 8080; server_name {domain}; client_max_body_size 32m; '
+        f'location / {{ set $upstream http://{host}:{port}; proxy_pass $upstream; '
+        'proxy_http_version 1.1; proxy_set_header Host $host; '
+        'proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $remote_addr; '
+        f'proxy_set_header X-Forwarded-Proto {proto}; '
+        'proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade; '
+        'proxy_read_timeout 3600s; } }'
+    )
+
+
+def dns_resolver():
+    for line in Path('/etc/resolv.conf').read_text().splitlines():
+        fields = line.split()
+        if len(fields) >= 2 and fields[0] == 'nameserver':
+            try:
+                addr = ipaddress.ip_address(fields[1])
+                return f'[{addr}]' if addr.version == 6 else str(addr)
+            except ValueError:
+                continue
+    raise ValueError('Kein DNS-Resolver für Proxy gefunden')
+
+
 def main():
     options = json.loads(Path('/tmp/webhosting-options.json').read_text())
     sites = options['sites']
     domains = [validate(s) for s in sites]
-    if len(set(domains)) != len(domains):
+    proxies = [proxy_config(s) for s in options.get('proxy_sites', [])]
+    all_domains = domains + [domain for domain, _ in proxies]
+    if len(set(all_domains)) != len(all_domains):
         raise ValueError('Duplicate domains')
     ROOT.mkdir(exist_ok=True)
     cleanup_interrupted()
     conf = ['worker_processes 1; pid /tmp/nginx.pid; error_log stderr; events { worker_connections 128; } http { include /etc/nginx/mime.types; default_type application/octet-stream; access_log off; server_tokens off; client_max_body_size 1m; client_body_temp_path /tmp/nginx-body; proxy_temp_path /tmp/nginx-proxy; fastcgi_temp_path /tmp/nginx-fastcgi; uwsgi_temp_path /tmp/nginx-uwsgi; scgi_temp_path /tmp/nginx-scgi; server { listen 8080 default_server; server_name _; return 404; }']
+    if proxies:
+        conf.append(f'resolver {dns_resolver()} valid=30s; resolver_timeout 5s;')
+        conf.append('map $http_upgrade $connection_upgrade { default upgrade; "" close; }')
+        conf.extend(config for _, config in proxies)
     for d in domains:
         conf.append(f'server {{ listen 8080; server_name {d}; root /data/sites/{d}/live; index index.html; add_header X-Content-Type-Options nosniff always; location ~ /\\. {{ deny all; }} location / {{ limit_except GET HEAD {{ deny all; }} try_files $uri $uri/ =404; }} }}')
     conf.append('}')

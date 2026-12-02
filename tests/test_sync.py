@@ -172,5 +172,29 @@ class SyncTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 m.validate(dict(good, **{k: v}))
 
+    def test_proxy_validation_and_websocket_configuration(self):
+        site = {'domain': 'App.Example.org', 'addon_hostname': '1234abcd-node-web-runtime', 'port': 8080}
+        domain, conf = m.proxy_config(site)
+        self.assertEqual(domain, 'app.example.org')
+        self.assertIn('proxy_pass $upstream', conf)
+        self.assertIn('proxy_set_header Upgrade $http_upgrade', conf)
+        self.assertIn('proxy_set_header X-Forwarded-Proto https', conf)
+        for key, value in [('domain', 'bad;host'), ('addon_hostname', 'supervisor'),
+                           ('addon_hostname', '1234abcd-node;return-200'), ('port', 65536), ('port', True)]:
+            with self.assertRaises(ValueError):
+                m.proxy_config(dict(site, **{key: value}))
+
+    def test_proxy_rejects_duplicate_static_domain(self):
+        options_file = Path(self.tmp.name) / 'proxy-options.json'
+        options_file.write_text(json.dumps(dict(self.options, interval=30,
+            sites=[dict(self.site, repository='https://github.com/u/r')],
+            proxy_sites=[{'domain': 'example.org', 'addon_hostname': '1234abcd-node-web-runtime', 'port': 8080}])))
+        real_path = m.Path
+        def paths(value):
+            return options_file if value == '/tmp/webhosting-options.json' else real_path(value)
+        with patch.object(m, 'Path', side_effect=paths):
+            with self.assertRaisesRegex(ValueError, 'Duplicate domains'):
+                m.main()
+
 if __name__ == '__main__':
     unittest.main()
