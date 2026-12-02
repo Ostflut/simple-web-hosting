@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.2 – experimentell
+
+- Ausführbare Dateien bleiben für den Anwendungsbenutzer nach dem Build ausführbar. Die Ursache wurde auf HAOS bestätigt; diese Korrektur muss dort noch getestet werden.
+
 ## 0.2.1 – Diagnoseversion
 
 - Diagnose von Mount-Optionen, Benutzern, Dateirechten und Next.js-Start vor dem Anwendungsstart.

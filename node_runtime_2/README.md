@@ -1,5 +1,7 @@
 # Node Web Runtime – experimentell
 
+Bei Version 0.2.1 wurde auf HAOS ein Startfehler durch fehlende Ausführungsrechte bestätigt. Version 0.2.2 korrigiert die Rechte für ausführbare Dateien; der Betrieb dieser Korrektur auf dem Zielgerät muss noch geprüft werden.
+
 Dieses AMD64-Add-on startet **eine eigene, vertrauenswürdige Node.js-Anwendung** aus GitHub. Es ist noch nicht auf Home Assistant OS getestet. Es benötigt weder Docker-Socket noch Home-Assistant- oder Supervisor-API; der Schutzmodus soll aktiviert bleiben. Ein Add-on pro Anwendung bietet getrennte private `/data`-Verzeichnisse. Es besteht keine garantierte Netzwerkisolation: Anwendungen können möglicherweise Home Assistant und andere Dienste im lokalen Netz erreichen. Keine fremden oder ungeprüften Repositories verwenden.
 
 ## Installation und Konfiguration

@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -80,6 +81,33 @@ class RuntimeDeployTests(unittest.TestCase):
         self.assertNotIn('GIT_CONFIG_VALUE_2', env)
         with self.assertRaises(ValueError):
             m.validate(dict(self.options, environment=['PORT=1']))
+
+    def test_release_modes_and_symlink(self):
+        self.rev = 'c' * 40
+        external = self.root / 'external'
+        external.write_text('untouched')
+        external.chmod(0o600)
+        original_git = self.git
+        def clone_with_modes(args, token):
+            result = original_git(args, token)
+            if 'clone' in args:
+                stage = Path(args[-1])
+                for name, mode in [('owner', 0o700), ('mixed', 0o744), ('plain', 0o600)]:
+                    file = stage / name
+                    file.write_text('test')
+                    file.chmod(mode)
+                (stage / 'link').symlink_to(external)
+            return result
+        old_mask = os.umask(0o077)
+        try:
+            with patch.object(m, 'git', side_effect=clone_with_modes), patch.object(m, 'launch', return_value=object()), patch.object(m, 'switch', return_value='proxy'):
+                current, _, _ = m.deploy(self.options, {}, self.current, self.proc, object())
+            for name, expected in [('owner', 0o555), ('mixed', 0o555), ('plain', 0o444)]:
+                self.assertEqual((current[1] / name).stat().st_mode & 0o777, expected)
+            self.assertTrue((current[1] / 'link').is_symlink())
+            self.assertEqual(external.stat().st_mode & 0o777, 0o600)
+        finally:
+            os.umask(old_mask)
 
 class CleanupTests(unittest.TestCase):
     def test_cleanup_requires_valid_current(self):
