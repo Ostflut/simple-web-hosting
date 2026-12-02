@@ -1,5 +1,5 @@
 name: Simple Web Hosting
-version: '0.2.1-beta'
+version: '0.2.2-beta'
 slug: simple_web_hosting
 description: Static GitHub websites with automatic polling
 arch:

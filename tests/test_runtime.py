@@ -1,11 +1,14 @@
 import importlib.util
 import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).parents[1] / 'node_runtime'))
 
 spec = importlib.util.spec_from_file_location('runtime', Path(__file__).parents[1] / 'node_runtime' / 'manager.py')
 m = importlib.util.module_from_spec(spec)

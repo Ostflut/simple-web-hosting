@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.3 – experimentell
+
+- Repariert beim Start Besitzer und fehlende Eigentümerrechte im privaten App-Datenverzeichnis, ohne Symlinks zu folgen. Auf HAOS noch nicht geprüft.
+
 ## 0.2.2 – experimentell
 
 - Ausführbare Dateien bleiben für den Anwendungsbenutzer nach dem Build ausführbar. Die Ursache wurde auf HAOS bestätigt; diese Korrektur muss dort noch getestet werden.
