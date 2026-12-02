@@ -58,7 +58,7 @@ Bei Problemen Protokoll, Repository-URL, Branch, Berechtigung und Ordner prüfen
 
 ## Status und Tests
 
-Beta: Installation auf HAOS, ein echter privater GitHub-Zugriff und ein Cloudflare-Tunnel müssen noch auf dem Zielsystem getestet werden. Der reguläre Docker-Build konnte in der Testumgebung wegen des dortigen TLS-Paket-Proxys nicht abgeschlossen werden; die Zertifikatsprüfung wurde nicht abgeschaltet. Die Tests können mit `python3 -m unittest discover -s tests -v` ausgeführt werden.
+Beta: Die beschriebenen Grundfunktionen wurden auf echtem HAOS getestet. Abschließende Tests auf dem eigenen HAOS und mit Cloudflare stehen vor Version 1.0.0 noch aus. Die Tests können mit `python3 -m unittest discover -s tests -v` ausgeführt werden.
 
 ## Experimentelle Node-Runtime
 
