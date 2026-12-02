@@ -13,6 +13,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from repair_permissions import repair
 
 DATA = Path('/data')
 ROOT = DATA / 'node-runtime'
@@ -320,8 +321,12 @@ def main():
     ROOT.mkdir(mode=0o711, exist_ok=True)
     os.chmod(ROOT, 0o711)
     APPDATA.mkdir(mode=0o700, exist_ok=True)
-    os.chown(APPDATA, user.pw_uid, user.pw_gid)
-    os.chmod(APPDATA, 0o700)
+    repair(APPDATA, user.pw_uid, user.pw_gid)
+    app_fd = os.open(APPDATA, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fchmod(app_fd, 0o700)
+    finally:
+        os.close(app_fd)
     current = running = proxy = None
     state = ROOT / 'current'
     if state.exists():

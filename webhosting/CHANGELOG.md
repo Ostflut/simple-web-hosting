@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.2-beta
+
+- Repariert Besitzer und fehlende Eigentümerrechte verwalteter Sites beim Start; Symlinks werden nicht verfolgt und Hardlinks abgewiesen.
+- Der Zugriffsausfall wurde auf HAOS bestätigt; warum die Wiederherstellung Rechte änderte, ist ungeklärt. Die Reparatur selbst muss auf HAOS geprüft werden.
+
 ## 0.2.1-beta
 
 - Lesende Startdiagnose für Besitzer und Berechtigungen nach Wiederherstellung; HAOS-Ursache noch nicht bestätigt.

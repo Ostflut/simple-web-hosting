@@ -1,5 +1,7 @@
 # Simple Web Hosting – 0.2.0-beta
 
+Der auf HAOS bestätigte Zugriffsausfall nach einer Wiederherstellung wird ab 0.2.2-beta durch eine gezielte Reparatur der verwalteten Website-Verzeichnisse behandelt. Symlinks werden nicht verfolgt; Hardlinks und fremde Dateisysteme führen zum Abbruch. Wie die Wiederherstellung die Rechte geändert hat, ist ungeklärt; die Reparatur muss noch auf HAOS getestet werden.
+
 Home-Assistant-Add-on für statische Webseiten aus GitHub. Es ist für AMD64 vorgesehen, führt keinen serverseitigen Code aus und verwendet weder Hostnetzwerk noch Home-Assistant- oder Supervisor-API. Schutzmodus aktiviert lassen.
 
 **Achtung:** Die Speicherüberwachung ist keine harte Dateisystem-Quota. Git kann zwischen Messungen mehr Daten schreiben als die verbleibende Kapazität; andere Dienste können gleichzeitig Speicher verbrauchen. Die gewünschte Reserve und die Limits können daher trotz Abbruch unterschritten bzw. überschritten werden. Auf produktiven Systemen nicht als garantierten Schutz von Home Assistant einsetzen. Downloads werden bei erkannten Grenzwerten abgebrochen, können zwischen zwei Messungen aber darüber hinaus schreiben. Der Sicherheitsabstand beträgt zusätzlich zur Reserve 256 MiB.
