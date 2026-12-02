@@ -1,0 +1,1 @@
+export default function Home() { return <main><h1>Testanmeldung</h1><form action="/api/login" method="post"><label>Passwort <input type="password" name="password" required /></label><button>Anmelden</button></form></main> }

@@ -1,0 +1,7 @@
+# Anleitung für Coding-Agenten: Node-Webprojekt
+
+Diesen Auftrag bei neuen Projekten verwenden:
+
+> Entwickle das Projekt für Simple Web Hosting auf Home Assistant OS (AMD64, Alpine Linux). Liefere `package.json` und `package-lock.json`; `npm ci`, optional `npm run build` und `npm start` müssen funktionieren. Der Server liest `PORT`, lauscht auf `127.0.0.1` oder `0.0.0.0` und bietet einen unauthentifizierten HTTP-Healthcheck. Lege SQLite, Uploads und alle dauerhaften Daten unter `DATA_DIR` ab; schreibe nicht ins Release-Verzeichnis. Konfiguriere Geheimnisse ausschließlich über Umgebungsvariablen. Der Build läuft ohne Zugriff auf `DATA_DIR`, erhält aber konfigurierte Umgebungsvariablen. Unterstütze Neustarts und teste persistente Daten und fehlerhafte Updates. Dokumentiere Migrationen, Sicherungen und benötigte externe Datenbanken. Implementiere sichere Authentifizierung, Sitzungen, CSRF-Schutz, Upload-Prüfung und Zugriffskontrolle für die konkrete Anwendung. Berücksichtige den Reverse-Proxy und HTTPS. Prüfe bei Next.js, ob benötigte Caches in einem schreibgeschützten Release funktionieren.
+
+Das Beispiel unter `tests/fixtures/next-app` dient ausschließlich Funktionstests. Seine vereinfachte Anmeldung ist keine Vorlage für produktive Authentifizierung. Die Runtime und ihre HAOS-Integration sind experimentell; siehe `node_runtime/README.md`.

@@ -202,6 +202,7 @@ def deploy(o, env, current, running, proxy):
         buildenv.pop('DATA_DIR')
         command(['npm', 'ci', '--no-audit', '--no-fund'], stage, buildenv, 1200)
         if 'build' in package.get('scripts', {}):
+            buildenv = dict(buildenv, NODE_ENV='production')
             command(['npm', 'run', 'build'], stage, buildenv, 1200)
         # The app cannot rewrite its installed code; symlinks are never followed.
         for path, dirs, files in os.walk(stage, followlinks=False):
@@ -241,6 +242,22 @@ def deploy(o, env, current, running, proxy):
         shutil.rmtree(stage, ignore_errors=True)
 
 
+def cleanup_releases():
+    """Only remove abandoned releases when a valid current release is present."""
+    state = ROOT / 'current'
+    if not state.is_file() or state.is_symlink():
+        return
+    name = state.read_text().strip()
+    if not re.fullmatch(r'release-[0-9a-f]{40,64}-[0-9]+', name):
+        return
+    current = ROOT / name
+    if not current.is_dir() or current.is_symlink():
+        return
+    for path in ROOT.iterdir():
+        if path.name != name and re.fullmatch(r'release-[0-9a-f]{40,64}-[0-9]+', path.name) and path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+
+
 def main():
     os.umask(0o077)
     options = DATA / 'options.json'
@@ -265,6 +282,7 @@ def main():
                 running = launch(release, env, PORTS[0], o.get('health_path', '/'))
                 proxy = switch(PORTS[0], None)
                 current = (rev, release, PORTS[0])
+                cleanup_releases()
             except Exception as exc:
                 stop(running)
                 running = None
