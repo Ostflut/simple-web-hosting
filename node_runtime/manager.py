@@ -261,7 +261,7 @@ def deploy(o, env, current, running, proxy):
             for item in [Path(path), *(Path(path) / name for name in dirs + files)]:
                 os.chown(item, 0, 0, follow_symlinks=False)
                 if not item.is_symlink():
-                    os.chmod(item, 0o555 if item.is_dir() else 0o444 | (item.stat().st_mode & 0o111))
+                    os.chmod(item, 0o555 if item.is_dir() or item.stat().st_mode & 0o111 else 0o444)
         release = ROOT / ('release-' + actual + '-' + str(time.time_ns()))
         stage.rename(release)
         candidate = launch(release, env, port, o.get('health_path', '/'))
