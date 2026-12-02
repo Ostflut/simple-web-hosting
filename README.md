@@ -61,3 +61,5 @@ Beta: Installation auf HAOS, ein echter privater GitHub-Zugriff und ein Cloudfla
 ## Experimentelle Node-Runtime
 
 Für eigene Node.js- und Next.js-Anwendungen steht ein separates Add-on bereit. Es wurde noch nicht auf HAOS getestet. Installation, Proxy-Konfiguration, Projektanforderungen und Sicherheitsgrenzen stehen in der [Runtime-Anleitung](node_runtime/README.md). Der bisherige statische Betrieb bleibt unverändert.
+
+Die experimentelle Node-Runtime ist in vier getrennten, einzeln installierbaren Slots verfügbar. Die [HAOS-Anleitung](node_runtime/README.md) beschreibt Proxy, Tunnel, automatische Home-Assistant-Sicherungen und Wiederherstellung. Eine [kopierbare Anweisung für Coding-Agenten](PROJEKT-ANFORDERUNGEN.md) beschreibt den Projektvertrag. HAOS-Installation und Backup-Wiederherstellung sind noch nicht auf dem Zielgerät getestet.

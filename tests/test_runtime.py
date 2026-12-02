@@ -36,7 +36,7 @@ class RuntimeDeployTests(unittest.TestCase):
             stage = Path(args[-1])
             stage.mkdir()
             (stage / '.git').mkdir()
-            (stage / 'package.json').write_text(json.dumps({'scripts': {'start': 'node server.js'}}))
+            (stage / 'package.json').write_text(json.dumps({'scripts': {'start': 'node server.js', 'build': 'next build'}}))
             (stage / 'package-lock.json').write_text('{}')
             return ''
         return self.rev
@@ -62,6 +62,7 @@ class RuntimeDeployTests(unittest.TestCase):
         self.assertEqual((self.root / 'current').read_text(), current[1].name)
         self.assertFalse(self.old.exists())
         self.assertEqual(current[1].stat().st_mode & 0o222, 0)
+        self.assertEqual([call.args[2]['NODE_ENV'] for call in m.command.call_args_list], ['development', 'production'])
 
     def test_state_write_failure_switches_back_to_previous_port(self):
         self.rev = 'b' * 40
@@ -79,6 +80,21 @@ class RuntimeDeployTests(unittest.TestCase):
         self.assertNotIn('GIT_CONFIG_VALUE_2', env)
         with self.assertRaises(ValueError):
             m.validate(dict(self.options, environment=['PORT=1']))
+
+class CleanupTests(unittest.TestCase):
+    def test_cleanup_requires_valid_current(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(m, 'ROOT', Path(temp)):
+            root = Path(temp)
+            keep = root / ('release-' + 'a' * 40 + '-1')
+            old = root / ('release-' + 'b' * 40 + '-2')
+            keep.mkdir(); old.mkdir()
+            (root / 'current').write_text('invalid')
+            m.cleanup_releases()
+            self.assertTrue(old.exists())
+            (root / 'current').write_text(keep.name)
+            m.cleanup_releases()
+            self.assertTrue(keep.exists())
+            self.assertFalse(old.exists())
 
 
 if __name__ == '__main__':
