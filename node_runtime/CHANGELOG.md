@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.1 – Diagnoseversion
+
+- Diagnose von Mount-Optionen, Benutzern, Dateirechten und Next.js-Start vor dem Anwendungsstart.
+- Prozessende und fehlgeschlagener HTTP-Healthcheck werden getrennt gemeldet.
+- Noch nicht auf HAOS getestet.
+
 ## 0.2.0 – experimentell
 
 - Vier unabhängig installierbare Runtime-Slots.

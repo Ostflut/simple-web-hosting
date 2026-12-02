@@ -6,6 +6,7 @@ import pwd
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -117,11 +118,62 @@ def healthy(proc, port, path):
 
 
 def launch(release, env, port, health_path):
+    diagnose(release)
     proc = subprocess.Popen(['npm', 'start'], cwd=release, env=app_env(env, port), preexec_fn=lambda: drop(user), start_new_session=True)
     if not healthy(proc, port, health_path):
+        code = proc.poll()
         stop(proc)
-        raise RuntimeError('Anwendung wurde nicht gesund; PORT und health_path prüfen')
+        if code is not None:
+            raise RuntimeError(f'Startprozess beendet: Exit-Code {code}; Fehlerausgabe siehe oben')
+        raise RuntimeError('HTTP-Healthcheck fehlgeschlagen: Prozess läuft, PORT und health_path prüfen')
     return proc
+
+
+def diagnose(release):
+    print(f'Diagnose: webbuild uid={builder.pw_uid} gid={builder.pw_gid}; webapp uid={user.pw_uid} gid={user.pw_gid}', flush=True)
+    matches = []
+    for line in Path('/proc/self/mountinfo').read_text().splitlines():
+        fields = line.split()
+        if '-' not in fields:
+            continue
+        mount = fields[4].replace('\\040', ' ').replace('\\011', '\t').replace('\\134', '\\')
+        if str(DATA) == mount or str(DATA).startswith(mount.rstrip('/') + '/'):
+            sep = fields.index('-')
+            matches.append((len(mount), mount, fields[5], fields[sep + 3]))
+    if matches:
+        _, mount, options, superopts = max(matches)
+        print(f'Diagnose: /data mount={mount} optionen={options} superoptionen={superopts} noexec={"noexec" in options.split(",")}', flush=True)
+    else:
+        print('Diagnose: /data Mount nicht ermittelt', flush=True)
+    target = release / 'node_modules/.bin/next'
+    try:
+        resolved = target.resolve(strict=True)
+    except (OSError, RuntimeError):
+        resolved = None
+    paths = list(reversed(release.parents)) + [release, release / 'node_modules', release / 'node_modules/.bin', target]
+    if resolved:
+        paths += list(reversed(resolved.parents)) + [resolved]
+    for path in dict.fromkeys(paths):
+        try:
+            info = path.lstat()
+            print(f'Diagnose: {path} uid={info.st_uid} gid={info.st_gid} mode={stat.filemode(info.st_mode)}', flush=True)
+        except OSError as exc:
+            print(f'Diagnose: {path}: {exc.strerror}', flush=True)
+    print(f'Diagnose: next Ziel={resolved if resolved else "nicht vorhanden/auflösbar"}', flush=True)
+    for path in dict.fromkeys(paths):
+        result = subprocess.run(['/usr/bin/python3', '-c', 'import os,sys; p=sys.argv[1]; print("lesen=%s ausfuehren=%s" % (os.access(p,os.R_OK),os.access(p,os.X_OK)))', str(path)], preexec_fn=lambda: drop(user), capture_output=True, text=True, timeout=5)
+        print(f'Diagnose: webapp {path}: {result.stdout.strip() or "Prüfung fehlgeschlagen"}', flush=True)
+    if resolved:
+        # Probe only version output, discard all program output to avoid logging secrets.
+        probe_env = {'PATH': '/usr/bin:/bin', 'HOME': '/tmp'}
+        for label, args in [('direkt', [str(target), '--version']), ('node', ['node', str(resolved), '--version'])]:
+            try:
+                result = subprocess.run(args, cwd=release, env=probe_env, preexec_fn=lambda: drop(user), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+                print(f'Diagnose: {label} Exit-Code={result.returncode}', flush=True)
+            except OSError as exc:
+                print(f'Diagnose: {label} Startfehler errno={exc.errno} {exc.strerror}', flush=True)
+            except subprocess.TimeoutExpired:
+                print(f'Diagnose: {label} Zeitlimit', flush=True)
 
 
 def nginx_config(port):
