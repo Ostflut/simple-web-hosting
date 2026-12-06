@@ -10,6 +10,6 @@ for number in (2, 3, 4):
     for name in ('manager.py', 'repair_permissions.py', 'Dockerfile', 'README.md', 'DOCS.md', 'CHANGELOG.md'):
         shutil.copyfile(source / name, target / name)
     config = (source / 'config.yaml').read_text()
-    config = config.replace('name: Node Web Runtime (experimentell)', f'name: Node Web Runtime {number} (experimentell)')
+    config = config.replace('name: Node Web Runtime', f'name: Node Web Runtime {number}')
     config = config.replace('slug: node_web_runtime\n', f'slug: node_web_runtime_{number}\n')
     (target / 'config.yaml').write_text(config)

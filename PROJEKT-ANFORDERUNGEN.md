@@ -8,4 +8,4 @@ Diese Vorgabe ist ein Anwendungsvertrag; der Runtime-Container erzwingt keine Ne
 
 Für besucherbezogene Limits darf die Anwendung `X-Forwarded-For` nur als einzelne gültige IP verwenden, wenn die direkte Gegenstelle `127.0.0.1` ist und der Header `X-Runtime-Proxy-Token` mit der Umgebungsvariable `RUNTIME_PROXY_TOKEN` übereinstimmt. Die Runtime erzeugt das Geheimnis beim Start und überschreibt den Header. Ohne gültigen Nachweis nur die direkte Gegenstelle verwenden; den Token niemals ausgeben oder weiterreichen.
 
-Das Beispiel unter `tests/fixtures/next-app` dient ausschließlich Funktionstests. Seine vereinfachte Anmeldung ist keine Vorlage für produktive Authentifizierung. Die Runtime und ihre HAOS-Integration sind experimentell; siehe `node_runtime/README.md`.
+Das Beispiel unter `tests/fixtures/next-app` dient ausschließlich Funktionstests. Seine vereinfachte Anmeldung ist keine Vorlage für produktive Authentifizierung. Die Runtime und ihre HAOS-Integration sind in Version 1 enthalten; siehe `node_runtime/README.md`.

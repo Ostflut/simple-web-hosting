@@ -1,5 +1,5 @@
-name: Node Web Runtime (experimentell)
-version: '0.3.1'
+name: Node Web Runtime
+version: '1.0.0'
 slug: node_web_runtime
 description: Eine Node.js-Anwendung aus GitHub mit automatischen Updates
 arch:

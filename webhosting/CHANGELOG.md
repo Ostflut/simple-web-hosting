@@ -1,5 +1,9 @@
 # Änderungen
 
+# 1.0.0
+
+- Erste stabile Version 1.0.0.
+
 # 0.3.1-beta
 
 - Optional integrierter Cloudflared-Connector und authentifizierte mTLS-Verbindungen zu den vier Runtime-Slots. Migration ist erforderlich.
@@ -17,7 +21,7 @@
 ## 0.2.0-beta
 
 - Optionaler Reverse-Proxy zu separaten Add-ons mit WebSocket-Unterstützung.
-- Separate experimentelle Node-Runtime für eigene Anwendungen; HAOS-Test steht aus.
+- Separate Node-Runtime für eigene Anwendungen; HAOS-Test steht aus.
 
 ## 0.1.0-beta
 
