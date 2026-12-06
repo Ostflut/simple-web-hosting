@@ -4,6 +4,7 @@ import json
 import os
 import pwd
 import re
+import secrets
 import shutil
 import signal
 import stat
@@ -22,6 +23,7 @@ RUNDIR = Path('/run/node-runtime')
 REPO = re.compile(r'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?')
 ENVKEY = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 PORTS = (3101, 3102)
+PROXY_TOKEN = secrets.token_hex(32)
 user = pwd.getpwnam('webapp') if __name__ == '__main__' else None
 builder = pwd.getpwnam('webbuild') if __name__ == '__main__' else None
 
@@ -38,7 +40,7 @@ def validate(o):
     env = {}
     for entry in o.get('environment', []):
         key, sep, value = entry.partition('=')
-        if not sep or not ENVKEY.fullmatch(key) or key in ('PATH', 'HOME', 'PORT', 'DATA_DIR', 'NODE_OPTIONS', 'LD_PRELOAD', 'LD_LIBRARY_PATH'):
+        if not sep or not ENVKEY.fullmatch(key) or key in ('PATH', 'HOME', 'PORT', 'DATA_DIR', 'NODE_OPTIONS', 'LD_PRELOAD', 'LD_LIBRARY_PATH', 'RUNTIME_PROXY_TOKEN'):
             raise ValueError('Ungültige oder reservierte Umgebungsvariable')
         env[key] = value
     return env
@@ -121,7 +123,7 @@ def healthy(proc, port, path):
 
 def launch(release, env, port, health_path):
     diagnose(release)
-    proc = subprocess.Popen(['npm', 'start'], cwd=release, env=app_env(env, port), preexec_fn=lambda: drop(user), start_new_session=True)
+    proc = subprocess.Popen(['npm', 'start'], cwd=release, env=dict(app_env(env, port), RUNTIME_PROXY_TOKEN=PROXY_TOKEN), preexec_fn=lambda: drop(user), start_new_session=True)
     if not healthy(proc, port, health_path):
         code = proc.poll()
         stop(proc)
@@ -189,14 +191,28 @@ http {{
   proxy_temp_path /tmp/node-proxy;
   map $http_upgrade $connection_upgrade {{ default upgrade; '' close; }}
   server {{
-    listen 8080;
+    listen 8080 ssl;
+    ssl_certificate /run/node-runtime/tls/cert.pem;
+    ssl_certificate_key /run/node-runtime/tls/key.pem;
+    ssl_client_certificate /run/node-runtime/tls/ca.pem;
+    ssl_verify_client on;
     client_max_body_size 32m;
     location / {{
       proxy_pass http://127.0.0.1:{port};
       proxy_http_version 1.1;
       proxy_set_header Host $host;
-      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Runtime-Proxy-Token {PROXY_TOKEN};
+      proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+      proxy_set_header X-Real-IP $http_x_real_ip;
       proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+      proxy_set_header Forwarded "";
+      proxy_set_header X-Forwarded-Host "";
+      proxy_set_header X-Forwarded-Port "";
+      proxy_set_header CF-Connecting-IP "";
+      proxy_set_header CF-Connecting-IPv6 "";
+      proxy_set_header True-Client-IP "";
+      proxy_set_header X-Client-IP "";
+      proxy_set_header X-Forwarded-Ssl "";
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 300s;
@@ -333,6 +349,25 @@ def main():
     os.chmod(options, 0o600)
     os.chmod(DATA, 0o711)
     o = json.loads(options.read_text())
+    try:
+        tls = json.loads(base64.b64decode(o['proxy_tls'], validate=True))
+        if set(tls) != {'ca', 'cert', 'key'} or any(not isinstance(value, str) or not value.startswith('-----BEGIN ') or len(value) > 16384 for value in tls.values()):
+            raise ValueError()
+    except (KeyError, ValueError, TypeError):
+        raise RuntimeError('proxy_tls fehlt oder ist ungültig') from None
+    RUNDIR.mkdir(mode=0o700, exist_ok=True)
+    info = RUNDIR.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
+        raise RuntimeError('Unsicheres NGINX-Laufzeitverzeichnis')
+    tlsdir = RUNDIR / 'tls'
+    tlsdir.mkdir(mode=0o700, exist_ok=True)
+    if tlsdir.is_symlink() or tlsdir.stat().st_uid != 0 or tlsdir.stat().st_mode & 0o077:
+        raise RuntimeError('Unsicheres TLS-Verzeichnis')
+    for name in ('ca', 'cert', 'key'):
+        path = tlsdir / (name + '.pem')
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'w') as stream:
+            stream.write(tls[name])
     env = validate(o)
     ROOT.mkdir(mode=0o711, exist_ok=True)
     os.chmod(ROOT, 0o711)

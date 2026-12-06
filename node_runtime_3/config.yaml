@@ -1,5 +1,5 @@
 name: Node Web Runtime 3 (experimentell)
-version: '0.2.4'
+version: '0.3.1'
 slug: node_web_runtime_3
 description: Eine Node.js-Anwendung aus GitHub mit automatischen Updates
 arch:
@@ -20,6 +20,7 @@ options:
   interval: 300
   health_path: /
   environment: []
+  proxy_tls: ''
 schema:
   repository: str
   branch: str
@@ -29,3 +30,4 @@ schema:
   environment:
     - password
   build_environment: str?
+  proxy_tls: password

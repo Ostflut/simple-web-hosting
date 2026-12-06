@@ -22,4 +22,4 @@ Die Git-Historien der lokal vollständigen, von den sichtbaren Remote-Branches u
 
 ## Validierung und offene Aufgaben
 
-Alle vier Runtime-Slots und der Hosting-Slot wurden auf Übereinstimmung der Optionen mit dem Typmuster des genannten Supervisor-Stands geprüft. Die vollständige Schemaausführung und Schutzmodus-/Netzwerkprüfung auf der konkreten HAOS-Version stehen aus. Tunnel-Gegenstellen nach Einrichtung und nach Neustarts/Updates einzeln ermitteln; keine privaten Netze pauschal vertrauen. Limits, Netzwerkwege, Backups und Wiederherstellung auf dem Zielgerät prüfen.
+Die neue mTLS- und Cloudflared-Konfiguration sowie das aktuelle Supervisor-Schema müssen auf der konkreten HAOS-Version geprüft werden. Der Anwendungsvertrag verlangt Loopback und keine weiteren Netzwerkports; dies ist keine erzwungene Isolation gegenüber kompromittiertem Anwendungscode. Limits, Netzwerkwege, Backups, Zertifikatsaustausch und Wiederherstellung auf dem Zielgerät prüfen.

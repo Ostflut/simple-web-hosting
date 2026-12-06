@@ -105,6 +105,15 @@ class RuntimeDeployTests(unittest.TestCase):
         self.assertFalse((run / 'nginx.conf').exists())
         self.assertIn('pid /run/node-runtime/nginx.pid;', m.nginx_config(3101))
 
+    def test_proxy_requires_client_certificate_and_replaces_proxy_headers(self):
+        config = m.nginx_config(3101)
+        self.assertIn('listen 8080 ssl;', config)
+        self.assertIn('ssl_verify_client on;', config)
+        self.assertIn('proxy_set_header X-Runtime-Proxy-Token ' + m.PROXY_TOKEN + ';', config)
+        self.assertIn('proxy_set_header X-Forwarded-For $http_x_forwarded_for;', config)
+        self.assertNotIn('$proxy_add_x_forwarded_for', config)
+        self.assertIn('proxy_set_header Forwarded "";', config)
+
     def test_release_modes_and_symlink(self):
         self.rev = 'c' * 40
         external = self.root / 'external'
