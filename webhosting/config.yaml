@@ -1,5 +1,5 @@
 name: Simple Web Hosting
-version: '0.2.2-beta'
+version: '0.2.3-beta'
 slug: simple_web_hosting
 description: Static GitHub websites with automatic polling
 arch:
@@ -34,3 +34,4 @@ schema:
       addon_hostname: str
       port: int(1,65535)
       external_https: bool?
+      trusted_tunnel_ip: str?

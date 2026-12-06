@@ -21,3 +21,6 @@
 - Persistente Releases und Git-Cache, konfigurierbare Speicherüberwachung und Zeitlimits.
 - Blockweiser Archivexport, Abbruch und Bereinigung bei Fehlern; Speichergrenzen sind keine harte Quota.
 - Git LFS und ein lokaler Medienordner sind für Version 1.1 vorgesehen.
+# 0.2.3-beta
+
+- Optional eine ausdrücklich konfigurierte Cloudflared-Gegenstelle für die Client-IP vertrauen. Standardmäßig werden Client-IP-Header nicht übernommen.

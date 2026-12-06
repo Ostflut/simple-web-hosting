@@ -63,3 +63,8 @@ Beta: Die beschriebenen Grundfunktionen wurden auf echtem HAOS getestet. Abschli
 ## Experimentelle Node-Runtime
 
 Für eigene Node.js- und Next.js-Anwendungen steht ein separates Add-on bereit. Es wurde noch nicht auf HAOS getestet. Installation, Proxy-Konfiguration, Projektanforderungen und Sicherheitsgrenzen stehen in der [Runtime-Anleitung](../node_runtime/README.md). Der bisherige statische Betrieb bleibt unverändert.
+# Vertrauenswürdige Tunnel-Gegenstelle
+
+Optional kann pro `proxy_sites`-Eintrag `trusted_tunnel_ip` auf genau eine verifizierte IP-Adresse des Cloudflared-Add-ons gesetzt werden. Nur von dieser direkten Gegenstelle übernimmt NGINX `CF-Connecting-IP`; für andere Gegenstellen wird der Header ignoriert. Keine Subnetze oder Platzhalter eintragen. Ohne Einstellung bleibt die direkte Gegenstelle die Client-Adresse. Diese Funktion und das verfügbare NGINX-Real-IP-Modul müssen auf dem konkreten HAOS getestet werden.
+
+Cloudflared ist noch einzurichten. Danach die tatsächlich von Simple Web Hosting gesehene Tunnel-Adresse und die von Node Web Runtime gesehene Simple-Web-Hosting-Adresse über die HAOS-/Supervisor-Netzwerkdiagnose ermitteln. Die Adressen nach Neustarts beider Add-ons, HA-Neustart und Add-on-Updates erneut prüfen; interne Hostnamen allein beweisen keine stabilen IPs. Nur bei bestätigter Stabilität exakt konfigurieren, sonst keine Header als Besucheridentität verwenden. Direkte Zugriffe auf interne Ports gesondert beschränken. Schutzmodus nicht deaktivieren. Die App muss die folgenden Proxy-Hops ebenfalls einzeln vertrauen; Einzelheiten stehen in der Arcade-Dokumentation. Ein Tunnel oder diese Einstellung beweist keine Netzwerkisolation.

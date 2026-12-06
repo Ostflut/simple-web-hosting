@@ -22,6 +22,12 @@ environment:
 
 Für ein öffentliches Repository `token` leer lassen. Für ein privates einen GitHub Fine-grained Token mit **Contents: Read-only** ausschließlich für dieses Repository verwenden. Die Add-on-Konfiguration und Backups enthalten Zugangsdaten: Zugang beschränken, Geheimnisse nie ins Repository übernehmen. `environment` enthält Einträge `NAME=WERT`; `PORT`, `DATA_DIR`, `HOME`, `PATH` und bestimmte Laufzeitvariablen sind reserviert. Build-Skripte erhalten die Anwendungsvariablen; Dependencies und Build-Skripte müssen vertrauenswürdig sein. Der GitHub-Token wird den Build- und Anwendungsprozessen nicht als Umgebungsvariable übergeben.
 
+Optional `build_environment` als kommagetrennte Liste der Namen aus `environment` setzen. Dann erhalten `npm ci` und der Build nur diese Anwendungsvariablen; der Wert `-` gibt keine weiter. Die laufende Anwendung erhält weiterhin `environment`. Ohne die Option gilt aus Kompatibilitätsgründen das bisherige Verhalten. Die Einstellung muss auf der Zielinstallation geprüft werden. Keine Geheimnisse als Build-Variablen aufnehmen, außer der Build benötigt sie ausdrücklich. Build-Abhängigkeiten und das Repository können trotzdem Code ausführen und Netzwerkzugriff haben.
+
+Dieses Add-on begrenzt derzeit keine gesamte CPU-, RAM-, Prozess- oder Datenträgernutzung eines Slots. Eine überlastete Anwendung kann deshalb andere Websites und Home Assistant beeinträchtigen; `nofile` ist keine solche Gesamtgrenze. Mehrere Slots sind getrennte Add-ons, aber keine nachgewiesene Netzwerk- oder Ressourcenisolation. HAOS-/Supervisor-Grenzen, Backups, Firewall und Zugriff auf lokale Dienste auf dem Zielsystem prüfen; nur vertrauenswürdige Anwendungen betreiben.
+
+Die Untersuchung der Supervisor-Grenzen und die verbleibenden Betriebsrisiken stehen in [SICHERHEIT-HAOS.md](../SICHERHEIT-HAOS.md).
+
 Das Add-on starten und das Protokoll prüfen. `health_path` muss bei erfolgreichem Start einen HTTP-Erfolg liefern, z. B. `/health`. Der Dienst wird intern auf Port 8080 angeboten. Anschließend im Add-on „Simple Web Hosting“ unter `proxy_sites` Domain und interne Add-on-Adresse eintragen:
 
 ```yaml
