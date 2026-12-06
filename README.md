@@ -1,4 +1,4 @@
-# Simple Web Hosting – 0.2.0-beta
+# Simple Web Hosting – 1.0.0
 
 Home-Assistant-Add-on für statische Webseiten aus GitHub. Es ist für AMD64 vorgesehen, führt keinen serverseitigen Code aus und verwendet weder Hostnetzwerk noch Home-Assistant- oder Supervisor-API. Schutzmodus aktiviert lassen.
 
@@ -58,8 +58,8 @@ Bei Problemen Protokoll, Repository-URL, Branch, Berechtigung und Ordner prüfen
 
 Beta: Die beschriebenen Grundfunktionen wurden auf echtem HAOS getestet. Abschließende Tests auf dem eigenen HAOS und mit Cloudflare stehen vor Version 1.0.0 noch aus. Die Tests können mit `python3 -m unittest discover -s tests -v` ausgeführt werden.
 
-## Experimentelle Node-Runtime
+## Node-Runtime
 
 Für eigene Node.js- und Next.js-Anwendungen steht ein separates Add-on bereit. Es wurde noch nicht auf HAOS getestet. Installation, Proxy-Konfiguration, Projektanforderungen und Sicherheitsgrenzen stehen in der [Runtime-Anleitung](node_runtime/README.md). Der bisherige statische Betrieb bleibt unverändert.
 
-Die experimentelle Node-Runtime ist in vier getrennten, einzeln installierbaren Slots verfügbar. Die [Anleitung zu mTLS und integriertem Tunnel](webhosting/README.md) beschreibt die erforderliche Migration; der neue Runtime-Port erfordert Zertifikate. Eine [kopierbare Anweisung für Coding-Agenten](PROJEKT-ANFORDERUNGEN.md) beschreibt den Loopback-Vertrag. HAOS-Installation und Backup-Wiederherstellung sind noch nicht auf dem Zielgerät getestet.
+Die Node-Runtime ist in vier getrennten, einzeln installierbaren Slots verfügbar. Die [Anleitung zu mTLS und integriertem Tunnel](webhosting/README.md) beschreibt die erforderliche Migration; der neue Runtime-Port erfordert Zertifikate. Eine [kopierbare Anweisung für Coding-Agenten](PROJEKT-ANFORDERUNGEN.md) beschreibt den Loopback-Vertrag. HAOS-Installation und Backup-Wiederherstellung sind noch nicht auf dem Zielgerät getestet.

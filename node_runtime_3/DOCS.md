@@ -1,4 +1,4 @@
-# Node Web Runtime – experimentell
+# Node Web Runtime
 
 Nach einer Wiederherstellung repariert die Runtime beim Start Besitzer und fehlende Eigentümerrechte unter `/data/app`. Symlinks werden nicht verfolgt; bei Hardlinks oder fremden Dateisystemen bricht der Start ab. Die Reparatur muss noch auf HAOS getestet werden.
 
@@ -8,7 +8,7 @@ Dieses AMD64-Add-on startet **eine eigene, vertrauenswürdige Node.js-Anwendung*
 
 ## Installation und Konfiguration
 
-Das Repository im Home-Assistant-Add-on-Store hinzufügen, „Node Web Runtime (experimentell)“ installieren und konfigurieren:
+Das Repository im Home-Assistant-Add-on-Store hinzufügen, „Node Web Runtime“ installieren und konfigurieren:
 
 ```yaml
 repository: https://github.com/USER/REPO.git

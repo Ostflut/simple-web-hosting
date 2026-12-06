@@ -1,4 +1,4 @@
-# Simple Web Hosting – 0.2.0-beta
+# Simple Web Hosting – 1.0.0
 
 Der auf HAOS bestätigte Zugriffsausfall nach einer Wiederherstellung wird ab 0.2.2-beta durch eine gezielte Reparatur der verwalteten Website-Verzeichnisse behandelt. Symlinks werden nicht verfolgt; Hardlinks und fremde Dateisysteme führen zum Abbruch. Wie die Wiederherstellung die Rechte geändert hat, ist ungeklärt; die Reparatur muss noch auf HAOS getestet werden.
 
@@ -60,7 +60,7 @@ Bei Problemen Protokoll, Repository-URL, Branch, Berechtigung und Ordner prüfen
 
 Beta: Die beschriebenen Grundfunktionen wurden auf echtem HAOS getestet. Abschließende Tests auf dem eigenen HAOS und mit Cloudflare stehen vor Version 1.0.0 noch aus. Die Tests können mit `python3 -m unittest discover -s tests -v` ausgeführt werden.
 
-## Experimentelle Node-Runtime
+## Node-Runtime
 
 Für eigene Node.js- und Next.js-Anwendungen steht ein separates Add-on bereit. Es wurde noch nicht auf HAOS getestet. Installation, Proxy-Konfiguration, Projektanforderungen und Sicherheitsgrenzen stehen in der [Runtime-Anleitung](../node_runtime/README.md). Der bisherige statische Betrieb bleibt unverändert.
 ## mTLS und optionaler integrierter Tunnel
