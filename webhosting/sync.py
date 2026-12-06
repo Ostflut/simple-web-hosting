@@ -268,26 +268,32 @@ def cleanup_interrupted():
                 shutil.rmtree(p)
 
 
-def proxy_config(site):
+def proxy_config(site, integrated=False):
     domain = site['domain'].lower()
     host = site['addon_hostname']
     port = site['port']
-    if not DOMAIN.fullmatch(domain) or len(host) > 63 or not ADDON_HOST.fullmatch(host) or not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+    tls_name = site.get('tls_server_name', '')
+    if not DOMAIN.fullmatch(domain) or len(host) > 63 or not ADDON_HOST.fullmatch(host) or not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535 or not re.fullmatch(r'runtime[1-4]\.internal', tls_name):
         raise ValueError('Ungültige Proxy-Domain, Add-on-Adresse oder Port')
-    proto = 'https' if site.get('external_https', True) else 'http'
+    proto = '$client_proto' if integrated else 'http'
     real_ip = ''
     if site.get('trusted_tunnel_ip'):
-        # A single explicit tunnel address, never a private-network wildcard.
-        address = ipaddress.ip_address(site['trusted_tunnel_ip'])
-        if address.is_unspecified or address.is_multicast:
-            raise ValueError('Ungültige Tunnel-Adresse')
-        real_ip = f'set_real_ip_from {address}; real_ip_header CF-Connecting-IP; '
+        raise ValueError('trusted_tunnel_ip wird nicht mehr unterstützt')
+    if integrated:
+        real_ip = 'set_real_ip_from 127.0.0.1; real_ip_header CF-Connecting-IP; if ($remote_addr = 127.0.0.1) { return 400; } if ($remote_addr = ::1) { return 400; } '
+    listen = '127.0.0.1:8080' if integrated else '8080'
     return domain, (
-        f'server {{ listen 8080; server_name {domain}; client_max_body_size 32m; '
+        f'server {{ listen {listen}; server_name {domain}; client_max_body_size 32m; '
         f'{real_ip}'
-        f'location / {{ set $upstream http://{host}:{port}; proxy_pass $upstream; '
+        f'location / {{ set $upstream https://{host}:{port}; proxy_pass $upstream; '
+        f'proxy_ssl_verify on; proxy_ssl_server_name on; proxy_ssl_name {tls_name}; '
+        'proxy_ssl_trusted_certificate /tmp/webhosting-tls/ca.pem; '
+        'proxy_ssl_certificate /tmp/webhosting-tls/cert.pem; proxy_ssl_certificate_key /tmp/webhosting-tls/key.pem; '
         'proxy_http_version 1.1; proxy_set_header Host $host; '
         'proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $remote_addr; '
+        'proxy_set_header Forwarded ""; proxy_set_header X-Forwarded-Host ""; proxy_set_header X-Forwarded-Port ""; '
+        'proxy_set_header CF-Connecting-IP ""; proxy_set_header CF-Connecting-IPv6 ""; '
+        'proxy_set_header True-Client-IP ""; proxy_set_header X-Client-IP ""; proxy_set_header X-Forwarded-Ssl ""; '
         f'proxy_set_header X-Forwarded-Proto {proto}; '
         'proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade; '
         'proxy_read_timeout 3600s; } }'
@@ -308,30 +314,55 @@ def dns_resolver():
 
 def main():
     options = json.loads(Path('/tmp/webhosting-options.json').read_text())
+    integrated = bool(options.get('cloudflared_token'))
+    listen = '127.0.0.1:8080' if integrated else '8080'
     sites = options['sites']
     domains = [validate(s) for s in sites]
-    proxies = [proxy_config(s) for s in options.get('proxy_sites', [])]
+    proxies = [proxy_config(s, integrated) for s in options.get('proxy_sites', [])]
     all_domains = domains + [domain for domain, _ in proxies]
     if len(set(all_domains)) != len(all_domains):
         raise ValueError('Duplicate domains')
+    if proxies:
+        try:
+            tls = json.loads(base64.b64decode(options['proxy_tls'], validate=True))
+            if set(tls) != {'ca', 'cert', 'key'} or any(not isinstance(value, str) or not value.startswith('-----BEGIN ') or len(value) > 16384 for value in tls.values()):
+                raise ValueError()
+        except (KeyError, ValueError, TypeError):
+            raise RuntimeError('proxy_tls fehlt oder ist ungültig') from None
+        tlsdir = Path('/tmp/webhosting-tls')
+        tlsdir.mkdir(mode=0o700, exist_ok=True)
+        if tlsdir.is_symlink() or tlsdir.stat().st_uid != os.getuid() or tlsdir.stat().st_mode & 0o077:
+            raise RuntimeError('Unsicheres TLS-Verzeichnis')
+        for name in ('ca', 'cert', 'key'):
+            fd = os.open(tlsdir / (name + '.pem'), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, 'w') as stream:
+                stream.write(tls[name])
     ROOT.mkdir(exist_ok=True)
     cleanup_interrupted()
-    conf = ['worker_processes 1; pid /tmp/nginx.pid; error_log stderr; events { worker_connections 128; } http { include /etc/nginx/mime.types; default_type application/octet-stream; access_log off; server_tokens off; client_max_body_size 1m; client_body_temp_path /tmp/nginx-body; proxy_temp_path /tmp/nginx-proxy; fastcgi_temp_path /tmp/nginx-fastcgi; uwsgi_temp_path /tmp/nginx-uwsgi; scgi_temp_path /tmp/nginx-scgi; server { listen 8080 default_server; server_name _; return 404; }']
+    conf = [f'worker_processes 1; pid /tmp/nginx.pid; error_log stderr; events {{ worker_connections 128; }} http {{ include /etc/nginx/mime.types; default_type application/octet-stream; access_log off; server_tokens off; client_max_body_size 1m; client_body_temp_path /tmp/nginx-body; proxy_temp_path /tmp/nginx-proxy; fastcgi_temp_path /tmp/nginx-fastcgi; uwsgi_temp_path /tmp/nginx-uwsgi; scgi_temp_path /tmp/nginx-scgi; server {{ listen {listen} default_server; server_name _; return 404; }}']
     if proxies:
         conf.append(f'resolver {dns_resolver()} valid=30s; resolver_timeout 5s;')
         conf.append('map $http_upgrade $connection_upgrade { default upgrade; "" close; }')
+        if integrated:
+            conf.append('map $http_x_forwarded_proto $client_proto { default http; https https; }')
         conf.extend(config for _, config in proxies)
     for d in domains:
-        conf.append(f'server {{ listen 8080; server_name {d}; root /data/sites/{d}/live; index index.html; add_header X-Content-Type-Options nosniff always; location ~ /\\. {{ deny all; }} location / {{ limit_except GET HEAD {{ deny all; }} try_files $uri $uri/ =404; }} }}')
+        conf.append(f'server {{ listen {listen}; server_name {d}; root /data/sites/{d}/live; index index.html; add_header X-Content-Type-Options nosniff always; location ~ /\\. {{ deny all; }} location / {{ limit_except GET HEAD {{ deny all; }} try_files $uri $uri/ =404; }} }}')
     conf.append('}')
     Path('/tmp/webhosting.conf').write_text('\n'.join(conf))
     server = subprocess.Popen(['nginx', '-c', '/tmp/webhosting.conf', '-g', 'daemon off;'])
+    tunnel = subprocess.Popen(['cloudflared', 'tunnel', '--no-autoupdate', 'run'], env=dict(os.environ, TUNNEL_TOKEN=options['cloudflared_token'])) if integrated else None
     def stop(*_):
         server.terminate()
+        if tunnel:
+            tunnel.terminate()
         raise SystemExit(0)
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     while server.poll() is None:
+        if tunnel and tunnel.poll() is not None:
+            server.terminate()
+            raise SystemExit('Cloudflared beendet')
         started = time.monotonic()
         for s, d in zip(sites, domains):
             try:

@@ -1,5 +1,9 @@
 # Änderungen
 
+# 0.3.1-beta
+
+- Optional integrierter Cloudflared-Connector und authentifizierte mTLS-Verbindungen zu den vier Runtime-Slots. Migration ist erforderlich.
+
 ## 0.2.2-beta
 
 - Repariert Besitzer und fehlende Eigentümerrechte verwalteter Sites beim Start; Symlinks werden nicht verfolgt und Hardlinks abgewiesen.

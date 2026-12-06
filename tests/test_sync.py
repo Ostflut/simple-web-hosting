@@ -14,15 +14,20 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 class SyncTests(unittest.TestCase):
-    def test_real_ip_requires_explicit_single_tunnel_address(self):
-        site = {'domain': 'example.org', 'addon_hostname': 'local-node-web-runtime', 'port': 8080}
+    def test_proxy_requires_authenticated_tunnel_for_forwarded_address(self):
+        site = {'domain': 'example.org', 'addon_hostname': 'local-node-web-runtime', 'port': 8080, 'tls_server_name': 'runtime1.internal'}
         self.assertNotIn('real_ip_header', m.proxy_config(site)[1])
-        config = m.proxy_config(dict(site, trusted_tunnel_ip='192.0.2.10'))[1]
-        self.assertIn('set_real_ip_from 192.0.2.10;', config)
+        config = m.proxy_config(site, integrated=True)[1]
+        self.assertIn('listen 127.0.0.1:8080', config)
+        self.assertIn('set_real_ip_from 127.0.0.1;', config)
         self.assertIn('real_ip_header CF-Connecting-IP;', config)
-        for value in ('0.0.0.0/0', '192.168.0.0/16', '1.2.3.4; return 200', '0.0.0.0'):
-            with self.assertRaises(ValueError):
-                m.proxy_config(dict(site, trusted_tunnel_ip=value))
+        self.assertIn('if ($remote_addr = 127.0.0.1) { return 400; }', config)
+        self.assertIn('proxy_ssl_verify on;', config)
+        self.assertIn('proxy_ssl_name runtime1.internal;', config)
+        self.assertIn('proxy_set_header X-Forwarded-For $remote_addr;', config)
+        self.assertIn('proxy_set_header Forwarded "";', config)
+        with self.assertRaises(ValueError):
+            m.proxy_config(dict(site, trusted_tunnel_ip='192.0.2.10'))
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -183,14 +188,15 @@ class SyncTests(unittest.TestCase):
                 m.validate(dict(good, **{k: v}))
 
     def test_proxy_validation_and_websocket_configuration(self):
-        site = {'domain': 'App.Example.org', 'addon_hostname': '1234abcd-node-web-runtime', 'port': 8080}
+        site = {'domain': 'App.Example.org', 'addon_hostname': '1234abcd-node-web-runtime', 'port': 8080, 'tls_server_name': 'runtime1.internal'}
         domain, conf = m.proxy_config(site)
         self.assertEqual(domain, 'app.example.org')
         self.assertIn('proxy_pass $upstream', conf)
         self.assertIn('proxy_set_header Upgrade $http_upgrade', conf)
-        self.assertIn('proxy_set_header X-Forwarded-Proto https', conf)
+        self.assertIn('proxy_set_header X-Forwarded-Proto http', conf)
+        self.assertIn('proxy_set_header X-Forwarded-Proto $client_proto', m.proxy_config(site, integrated=True)[1])
         for key, value in [('domain', 'bad;host'), ('addon_hostname', 'supervisor'),
-                           ('addon_hostname', '1234abcd-node;return-200'), ('port', 65536), ('port', True)]:
+                           ('addon_hostname', '1234abcd-node;return-200'), ('port', 65536), ('port', True), ('tls_server_name', 'runtime1.internal; return 200')]:
             with self.assertRaises(ValueError):
                 m.proxy_config(dict(site, **{key: value}))
 
@@ -198,7 +204,7 @@ class SyncTests(unittest.TestCase):
         options_file = Path(self.tmp.name) / 'proxy-options.json'
         options_file.write_text(json.dumps(dict(self.options, interval=30,
             sites=[dict(self.site, repository='https://github.com/u/r')],
-            proxy_sites=[{'domain': 'example.org', 'addon_hostname': '1234abcd-node-web-runtime', 'port': 8080}])))
+            proxy_sites=[{'domain': 'example.org', 'addon_hostname': '1234abcd-node-web-runtime', 'port': 8080, 'tls_server_name': 'runtime1.internal'}])))
         real_path = m.Path
         def paths(value):
             return options_file if value == '/tmp/webhosting-options.json' else real_path(value)

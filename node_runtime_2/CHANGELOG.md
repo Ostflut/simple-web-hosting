@@ -1,5 +1,9 @@
 # Änderungen
 
+# 0.3.1
+
+- Runtime-Proxy erfordert mTLS; Anwendungen müssen auf Loopback lauschen. Ein pro Start erzeugtes Token authentifiziert die Besucher-IP gegenüber der Anwendung. Migration und Zertifikate vor dem Update vorbereiten.
+
 ## 0.2.3 – experimentell
 
 - Repariert beim Start Besitzer und fehlende Eigentümerrechte im privaten App-Datenverzeichnis, ohne Symlinks zu folgen. Auf HAOS noch nicht geprüft.

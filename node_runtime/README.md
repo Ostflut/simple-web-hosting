@@ -16,6 +16,7 @@ branch: main
 token: ''
 interval: 300
 health_path: /health
+proxy_tls: INHALT_VON_RUNTIME1_BUNDLE
 environment:
   - SESSION_SECRET=ein-langes-zufaelliges-geheimnis
 ```
@@ -35,15 +36,16 @@ proxy_sites:
   - domain: app.example.org
     addon_hostname: 12345678-node-web-runtime
     port: 8080
-    external_https: true
+    tls_server_name: runtime1.internal
 ```
 
-`12345678` durch die tatsächliche Home-Assistant-Repository-ID ersetzen. Der interne Name ist die Add-on-ID mit Bindestrichen statt Unterstrichen; die Erreichbarkeit muss auf dem eigenen HAOS geprüft werden. Der Cloudflare Tunnel zeigt wie bei statischen Seiten auf das bestehende Hosting-Add-on, erhält den Host-Header und übernimmt HTTPS. Eine Proxy-Regel veröffentlicht **alle Pfade** des Ziels. Nicht auf Home Assistant oder Verwaltungsdienste zeigen lassen. Der Proxy reicht die Adresse des Tunnel-Gegenübers als `X-Forwarded-For` weiter; sie ist keine verlässliche Besucheradresse. Uploads sind auf 32 MiB begrenzt.
+`12345678` durch die tatsächliche Home-Assistant-Repository-ID ersetzen. Die Einrichtung der mTLS-Zertifikate und des optional integrierten Tunnels steht in der [Hosting-Anleitung](../webhosting/README.md). Der Runtime-Port 8080 akzeptiert ausschließlich TLS mit gültigem Client-Zertifikat. Eine Proxy-Regel veröffentlicht **alle Pfade** des Ziels. Uploads sind auf 32 MiB begrenzt.
 
 ## Projektanforderungen
 
 * GitHub-Repository mit `package.json`, `package-lock.json` und `npm start`; `npm ci` installiert die Abhängigkeiten. `npm run build` wird ausgeführt, wenn das Skript existiert. Das gilt auch für Next.js-Projekte mit den üblichen build- und start-Skripten.
-* Der Server verwendet `process.env.PORT` und muss auf `127.0.0.1` oder `0.0.0.0` lauschen. Ein schneller, unabhängiger Health-Endpunkt wird empfohlen.
+* Der Server verwendet `process.env.PORT` und muss ausschließlich auf `127.0.0.1` lauschen. Er darf keine weiteren Netzwerkports öffnen. Ein schneller, unabhängiger Health-Endpunkt wird empfohlen. Dies ist ein Anwendungsvertrag und keine erzwungene Isolation gegenüber kompromittiertem Anwendungscode.
+* Besucherbezogene Limits dürfen `X-Forwarded-For` nur bei direkter Gegenstelle `127.0.0.1` und gültigem `X-Runtime-Proxy-Token` übernehmen. Der Token muss mit der von der Runtime erzeugten Umgebungsvariable `RUNTIME_PROXY_TOKEN` übereinstimmen und darf nicht ausgegeben werden. Nur eine gültige IP akzeptieren; sonst die direkte Gegenstelle verwenden. Das Token wird nicht an den Build übergeben.
 * SQLite-Datenbanken, Uploads und andere veränderliche Dateien unter `process.env.DATA_DIR` speichern. Das Release-Verzeichnis ist nicht für dauerhafte Daten vorgesehen. Der Build hat keinen direkten Zugriff auf `DATA_DIR`. Andere Datenbankserver müssen separat eingerichtet werden; dieses Add-on installiert keine PostgreSQL-, MariaDB- oder Redis-Dienste.
 * `npm ci` und Build müssen auf AMD64/Alpine Linux und der im Image installierten Node-Version funktionieren. Dockerfile, Compose, Yarn, pnpm, Git LFS und Git-Submodule werden nicht automatisch unterstützt. Das Release ist schreibgeschützt; Next.js-Funktionen, die im Release zur Laufzeit Dateien schreiben (etwa bestimmte Caches), können Anpassungen erfordern. Next.js und native npm-Module sind vor Einsatz auf HAOS zu testen.
 

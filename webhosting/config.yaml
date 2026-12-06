@@ -1,5 +1,5 @@
 name: Simple Web Hosting
-version: '0.2.3-beta'
+version: '0.3.1-beta'
 slug: simple_web_hosting
 description: Static GitHub websites with automatic polling
 arch:
@@ -17,11 +17,15 @@ options:
   download_timeout: 3600
   sites: []
   proxy_sites: []
+  cloudflared_token: ''
+  proxy_tls: ''
 schema:
   interval: int(30,3600)
   total_limit_gb: int(0,1000000)
   reserve_gb: int(0,1000000)
   download_timeout: int(30,86400)
+  cloudflared_token: password?
+  proxy_tls: password?
   sites:
     - domain: str
       repository: str
@@ -33,5 +37,6 @@ schema:
     - domain: str
       addon_hostname: str
       port: int(1,65535)
+      tls_server_name: str
       external_https: bool?
       trusted_tunnel_ip: str?
