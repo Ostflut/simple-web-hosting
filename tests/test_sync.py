@@ -14,6 +14,16 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 class SyncTests(unittest.TestCase):
+    def test_real_ip_requires_explicit_single_tunnel_address(self):
+        site = {'domain': 'example.org', 'addon_hostname': 'local-node-web-runtime', 'port': 8080}
+        self.assertNotIn('real_ip_header', m.proxy_config(site)[1])
+        config = m.proxy_config(dict(site, trusted_tunnel_ip='192.0.2.10'))[1]
+        self.assertIn('set_real_ip_from 192.0.2.10;', config)
+        self.assertIn('real_ip_header CF-Connecting-IP;', config)
+        for value in ('0.0.0.0/0', '192.168.0.0/16', '1.2.3.4; return 200', '0.0.0.0'):
+            with self.assertRaises(ValueError):
+                m.proxy_config(dict(site, trusted_tunnel_ip=value))
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

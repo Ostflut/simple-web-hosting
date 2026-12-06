@@ -275,8 +275,16 @@ def proxy_config(site):
     if not DOMAIN.fullmatch(domain) or len(host) > 63 or not ADDON_HOST.fullmatch(host) or not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
         raise ValueError('Ungültige Proxy-Domain, Add-on-Adresse oder Port')
     proto = 'https' if site.get('external_https', True) else 'http'
+    real_ip = ''
+    if site.get('trusted_tunnel_ip'):
+        # A single explicit tunnel address, never a private-network wildcard.
+        address = ipaddress.ip_address(site['trusted_tunnel_ip'])
+        if address.is_unspecified or address.is_multicast:
+            raise ValueError('Ungültige Tunnel-Adresse')
+        real_ip = f'set_real_ip_from {address}; real_ip_header CF-Connecting-IP; '
     return domain, (
         f'server {{ listen 8080; server_name {domain}; client_max_body_size 32m; '
+        f'{real_ip}'
         f'location / {{ set $upstream http://{host}:{port}; proxy_pass $upstream; '
         'proxy_http_version 1.1; proxy_set_header Host $host; '
         'proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $remote_addr; '

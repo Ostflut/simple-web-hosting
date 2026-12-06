@@ -26,3 +26,8 @@
 - Eigenständige Node.js-Runtime mit GitHub-Abruf, npm-Build und Healthcheck vor der NGINX-Umschaltung.
 - Private persistente Anwendungsdaten und getrennte Benutzer für Build und Laufzeit.
 - HAOS-Installation, Add-on-Netzwerk und Cloudflare Tunnel müssen noch auf dem Zielgerät geprüft werden.
+# 0.2.4
+
+- Optionale Trennung von Build- und Laufzeitvariablen über `build_environment`.
+- Dokumentiert die Grenzen der Ressourcen- und Netzwerkisolation.
+- NGINX-Steuerdateien liegen in einem rootgeschützten Laufzeitverzeichnis statt im gemeinsamen `/tmp`.

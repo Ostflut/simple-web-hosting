@@ -68,6 +68,16 @@ class RuntimeDeployTests(unittest.TestCase):
         self.assertEqual(current[1].stat().st_mode & 0o222, 0)
         self.assertEqual([call.args[2]['NODE_ENV'] for call in m.command.call_args_list], ['development', 'production'])
 
+    def test_explicit_build_environment_excludes_runtime_secrets(self):
+        self.rev = 'b' * 40
+        options = dict(self.options, build_environment='PUBLIC_VALUE')
+        env = {'PUBLIC_VALUE': 'ok', 'SECRET': 'secret'}
+        with patch.object(m, 'launch', return_value=object()), patch.object(m, 'switch', return_value='proxy'):
+            m.deploy(options, env, self.current, self.proc, object())
+        for call in m.command.call_args_list:
+            self.assertEqual(call.args[2]['PUBLIC_VALUE'], 'ok')
+            self.assertNotIn('SECRET', call.args[2])
+
     def test_state_write_failure_switches_back_to_previous_port(self):
         self.rev = 'b' * 40
         with patch.object(m, 'launch', return_value=object()), patch.object(m, 'switch', return_value='proxy') as switch, patch.object(Path, 'replace', side_effect=OSError('disk full')):
@@ -84,6 +94,16 @@ class RuntimeDeployTests(unittest.TestCase):
         self.assertNotIn('GIT_CONFIG_VALUE_2', env)
         with self.assertRaises(ValueError):
             m.validate(dict(self.options, environment=['PORT=1']))
+
+    def test_nginx_configuration_rejects_untrusted_run_directory(self):
+        run = self.root / 'run'
+        run.mkdir()
+        with patch.object(m, 'RUNDIR', run), patch.object(Path, 'lstat', return_value=SimpleNamespace(st_uid=0, st_mode=0o40777)), patch.object(m.subprocess, 'run') as command:
+            with self.assertRaisesRegex(RuntimeError, 'Laufzeitverzeichnis'):
+                m.switch(3101, None)
+            command.assert_not_called()
+        self.assertFalse((run / 'nginx.conf').exists())
+        self.assertIn('pid /run/node-runtime/nginx.pid;', m.nginx_config(3101))
 
     def test_release_modes_and_symlink(self):
         self.rev = 'c' * 40

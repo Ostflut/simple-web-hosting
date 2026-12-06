@@ -1,5 +1,5 @@
 name: Node Web Runtime 4 (experimentell)
-version: '0.2.3'
+version: '0.2.4'
 slug: node_web_runtime_4
 description: Eine Node.js-Anwendung aus GitHub mit automatischen Updates
 arch:
@@ -28,3 +28,4 @@ schema:
   health_path: str
   environment:
     - password
+  build_environment: str?

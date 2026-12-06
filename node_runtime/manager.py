@@ -18,6 +18,7 @@ from repair_permissions import repair
 DATA = Path('/data')
 ROOT = DATA / 'node-runtime'
 APPDATA = DATA / 'app'
+RUNDIR = Path('/run/node-runtime')
 REPO = re.compile(r'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?')
 ENVKEY = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 PORTS = (3101, 3102)
@@ -179,7 +180,7 @@ def diagnose(release):
 
 def nginx_config(port):
     return f'''worker_processes 1;
-pid /tmp/node-nginx.pid;
+pid /run/node-runtime/nginx.pid;
 error_log stderr;
 events {{ worker_connections 128; }}
 http {{
@@ -206,7 +207,13 @@ http {{
 
 
 def switch(port, running):
-    config = Path('/tmp/node-nginx.conf')
+    # The application runs before the first switch.  Never let it pre-create
+    # a symlink at a privileged configuration or PID path in shared /tmp.
+    RUNDIR.mkdir(mode=0o700, exist_ok=True)
+    info = RUNDIR.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
+        raise RuntimeError('Unsicheres NGINX-Laufzeitverzeichnis')
+    config = RUNDIR / 'nginx.conf'
     previous = config.read_text() if config.exists() else None
     config.write_text(nginx_config(port))
     if subprocess.run(['nginx', '-t', '-c', str(config)], stdout=subprocess.DEVNULL).returncode:
@@ -249,7 +256,16 @@ def deploy(o, env, current, running, proxy):
                 os.chown(Path(path) / name, builder.pw_uid, builder.pw_gid, follow_symlinks=False)
         port = PORTS[1] if current and current[2] == PORTS[0] else PORTS[0]
         # npm ci needs development dependencies for framework builds.
-        buildenv = app_env(env, port)
+        # An absent option retains legacy builds; '-' exposes no application
+        # variables to install scripts or the build.
+        build_vars = env
+        if o.get('build_environment') is not None:
+            spec = o['build_environment'].strip()
+            names = [] if spec == '-' else [name.strip() for name in spec.split(',') if name.strip()]
+            if any(name not in env for name in names):
+                raise ValueError('Unbekannte Build-Umgebungsvariable')
+            build_vars = {name: env[name] for name in names}
+        buildenv = app_env(build_vars, port)
         buildenv['NODE_ENV'] = 'development'
         buildenv['HOME'] = str(stage)
         buildenv.pop('DATA_DIR')
