@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a reproducible defect (not a security vulnerability).
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not post tokens, private keys, credentials, or security vulnerabilities. For vulnerabilities, follow SECURITY.md. Redact logs and configuration."
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Simple Web Hosting (static sites)
+        - Node Web Runtime (slot 1-4)
+        - Cloudflare Tunnel / proxy
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Add-on version and Home Assistant OS / Supervisor version
+      placeholder: "e.g. 1.0.0 / HAOS ... / Supervisor ..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include expected and actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs and relevant non-secret configuration
+      description: Remove all tokens, keys, private domains and other sensitive values.
+  - type: dropdown
+    id: test
+    attributes:
+      label: Where did you observe this?
+      options:
+        - Real Home Assistant OS device
+        - Local development environment
+        - Container-based test
+        - Not sure
+    validations:
+      required: true
