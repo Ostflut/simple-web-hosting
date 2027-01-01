@@ -40,10 +40,6 @@ The diagram is conceptual. The external connector and integrated connector have 
 
 ## Quick start: static website
 
-[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/hassio_repository.svg)](https://my.home-assistant.io/redirect/hassio_repository/?repository=https%3A%2F%2Fgithub.com%2FOstflut%2Fsimple-web-hosting)
-
-The button opens Home Assistant's repository-add flow; it does not install or validate the add-ons automatically.
-
 1. In Home Assistant, open **Settings → Add-ons → Add-on Store → ⋮ → Repositories**, and add `https://github.com/Ostflut/simple-web-hosting`.
 2. Install **Simple Web Hosting**, configure at least one site, save, and start the add-on. Read its log for errors.
 3. Put your built website (including an `index.html`) in a GitHub repository. Set the correct branch and folder in the configuration.
