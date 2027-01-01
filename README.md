@@ -2,9 +2,9 @@
 
 **Self-host static websites from GitHub on Home Assistant OS.** Simple Web Hosting is an open-source Home Assistant add-on for serving static sites on existing hardware. A companion set of Node Web Runtime add-ons aims to support trusted Node.js and Next.js applications.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Platform: Home Assistant OS](https://img.shields.io/badge/platform-Home%20Assistant%20OS-blue) ![Status: Beta](https://img.shields.io/badge/status-beta-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python tests](https://github.com/Ostflut/simple-web-hosting/actions/workflows/tests.yml/badge.svg)](https://github.com/Ostflut/simple-web-hosting/actions/workflows/tests.yml) ![Platform: Home Assistant OS](https://img.shields.io/badge/platform-Home%20Assistant%20OS-blue) ![Status: Beta](https://img.shields.io/badge/status-beta-orange)
 
-**Documentation:** [Deutsch](README.de.md) · [Static hosting details](webhosting/README.md) · [Node runtime](node_runtime/README.md) · [Security limitations (German)](SICHERHEIT-HAOS.md) · [Roadmap](ROADMAP.md)
+**Documentation:** [Deutsch](README.de.md) · [Static hosting guide (EN)](docs/STATIC-HOSTING.md) · [Node runtime guide (EN)](docs/NODE-RUNTIME.md) · [Security model (EN)](docs/SECURITY-MODEL.md) · [Detailed static hosting reference (DE)](webhosting/README.md) · [Detailed runtime reference (DE)](node_runtime/README.md) · [Roadmap](ROADMAP.md)
 
 > **Beta / experimental:** This project is not yet a production-ready hosting platform. Some core static-hosting functionality has been exercised on real HAOS hardware, but the latest tunnel, mTLS, backup/restore and Node runtime changes still require end-to-end testing on the target system. Add-ons advertise version 1.0.0, but that version number does **not** imply production readiness.
 
@@ -23,7 +23,26 @@ There are **no verified public download, installation, or dependency statistics*
 
 The static-hosting add-on does not require host networking, Home Assistant API access or Supervisor API access. Keep **Protection mode enabled**. These options do not guarantee isolation from other services on the local network.
 
+## Architecture
+
+```mermaid
+flowchart TD
+  G[GitHub repositories] -->|Periodic Git synchronization| S[Static hosting add-on]
+  G -->|npm install and build: trusted apps only| N[Node runtime add-ons: four slots]
+  subgraph H[Home Assistant OS - AMD64]
+    S -->|Optional mTLS reverse proxy| N
+  end
+  V[Website visitors] --> T[Configured Cloudflare Tunnel]
+  T -->|Selected hostname| S
+```
+
+The diagram is conceptual. The external connector and integrated connector have different listener and header trust configurations; see the [detailed setup guide](webhosting/README.md). Nothing should be routed to the Home Assistant interface or Supervisor.
+
 ## Quick start: static website
+
+[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/hassio_repository.svg)](https://my.home-assistant.io/redirect/hassio_repository/?repository=https%3A%2F%2Fgithub.com%2FOstflut%2Fsimple-web-hosting)
+
+The button opens Home Assistant's repository-add flow; it does not install or validate the add-ons automatically.
 
 1. In Home Assistant, open **Settings → Add-ons → Add-on Store → ⋮ → Repositories**, and add `https://github.com/Ostflut/simple-web-hosting`.
 2. Install **Simple Web Hosting**, configure at least one site, save, and start the add-on. Read its log for errors.
@@ -71,6 +90,8 @@ Node.js builds and application processes may access local networks and consume h
 
 ## Development and testing
 
+[GitHub Actions](.github/workflows/tests.yml) runs the existing portable Python unit tests on pull requests and pushes to `main`. The CI job does **not** run the HAOS-specific container/Next.js integration scripts or verify the deployed tunnel, backups or hardware behavior.
+
 The repository includes Python tests for synchronization, runtime behavior, fixtures, proxy certificates and restore handling.
 
 ```bash
@@ -87,4 +108,4 @@ See [ROADMAP.md](ROADMAP.md) for pending validation and proposed improvements. R
 
 ## License
 
-Proposed project license: [MIT](LICENSE). Contributors should ensure they have the rights to license their contributions. Third-party dependencies and bundled tools retain their own licenses.
+Project license: [MIT](LICENSE). Contributors should ensure they have the rights to license their contributions. Third-party dependencies and bundled tools retain their own licenses.
